@@ -9,12 +9,17 @@
 rasp protects an app you have already built. It adds a small runtime to the APK, AAB or IPA, and the protected app
 checks the device it runs on and itself while it is in use. No change to the app's source code is needed.
 
-rasp is built from the ground up to resist AI-assisted reverse engineering: there is no key to find, no single check
-to patch, and no bypass that carries over from one protected app to the next.
+rasp resists AI-assisted reverse engineering by design. On Android, no key is stored in the app, failed checks
+poison the decryption key, and each app gets its own key recipe. On both platforms, release builds are obfuscated
+with a new seed per release. These properties raise the cost of an attack; they do not make one impossible.
 
 https://github.com/user-attachments/assets/a43d48ed-75ec-43b1-ad76-77fc08826493
 
-## Built to resist AI-assisted reverse engineering
+## How does rasp resist AI-assisted reverse engineering?
+
+On Android, rasp combines keys rebuilt on the device, failed checks that poison decryption keys, and a unique key
+recipe per app. On both Android and iOS, release builds are obfuscated with a new seed per release and checks
+run at random intervals.
 
 AI tools now read decompiled code, find the line that says "if rooted, exit", and write a Frida script that skips
 it, in minutes. Protections that keep a key in the app, or rely on one check that can be patched, fall quickly to
@@ -22,10 +27,10 @@ this. rasp was designed against it from the start:
 
 - **No key in the app (Android).** The packer encrypts the app's own classes, and no key is stored. The runtime
   rebuilds the keys on the device from the app and the device itself.
-- **Nothing to patch (Android).** A failed check doesn't jump to an exit that can be found and skipped. It changes
+- **Checks poison the key (Android).** A failed check doesn't jump to an exit that can be found and skipped. It changes
   the key instead, so a hooked, debugged or modified app silently fails to decrypt, and the attacker isn't told why.
 - **Every app is different (Android).** Each app gets its own random recipe for rebuilding its keys, mixing real
-  inputs with decoys. Understanding one protected app doesn't give a script that works on the next one.
+  inputs with decoys. That complicates reusing scripts tailored to one app's recipe; shared runtime code remains an attack surface.
 - **Obfuscated, and different each release.** Release builds of the runtime are obfuscated with
   [O-MVLL](https://github.com/open-obfuscator/o-mvll) on Android and iOS, with a new secret seed for each release.
 - **Checks at random times.** The checks run again at random intervals, not only at start-up, so there is no single
@@ -43,8 +48,8 @@ release, and a carefully built emulator can still run it.
 - **Detects:** root and jailbreak, debuggers, Frida and other hooking, emulators, app virtualizers, network
   interception (VPN tunnels and proxies), tampering with the runtime's code, and repackaged copies.
 - **Runs all the time:** the checks run when the app starts, then again at random intervals until the app exits.
-- **AI-resistant by design:** each protected app is different, so a bypass an AI writes for one app doesn't work on
-  another ([details](#built-to-resist-ai-assisted-reverse-engineering)).
+- **AI-resistant by design (Android):** per-app key recipes and key-poisoning checks complicate bypass reuse
+  ([details](#how-does-rasp-resist-ai-assisted-reverse-engineering)).
 - **Events on the Ostorlab platform:** protect apps and see their events in
   [Mobile ADR](#use-adr-on-the-ostorlab-platform) (Mobile Application Detection & Response).
 
